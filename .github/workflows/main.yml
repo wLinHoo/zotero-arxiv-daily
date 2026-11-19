@@ -14,6 +14,34 @@ jobs:
           repository: ${{ vars.REPOSITORY }}
           ref: ${{ vars.REF }}
 
+      - name: Set detailed paper summary prompt
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          protocol = Path("src/zotero_arxiv_daily/protocol.py")
+          original_instruction = "generate a one-sentence TLDR summary in {lang}"
+          summary_instruction = (
+              "write a detailed research summary in {lang}. "
+              "For Chinese, aim for 200 to 300 characters and use at most 350 characters. "
+              "For other languages, aim for four to six concise sentences. "
+              "Explain the research question, the main method or contribution, and the key results. "
+              "Include concrete measurements or comparisons when the paper provides them. "
+              "Use only details supported by the supplied text and keep the summary shorter if needed. "
+              "Return only one plain-text paragraph"
+          )
+
+          source = protocol.read_text(encoding="utf-8") if protocol.is_file() else ""
+          if source.count(original_instruction) == 1:
+              protocol.write_text(
+                  source.replace(original_instruction, summary_instruction, 1),
+                  encoding="utf-8",
+              )
+              print("Applied the detailed paper summary prompt.")
+          else:
+              print("::warning::The upstream summary prompt changed. Using the upstream prompt.")
+          PY
+
       - name: Setup uv
         uses: astral-sh/setup-uv@v7
 
